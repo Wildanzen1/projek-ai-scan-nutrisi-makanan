@@ -1,0 +1,13 @@
+{
+  "name": "nutriscan-ai-local",
+  "version": "1.0.0",
+  "description": "Aplikasi Web Lokal Penghitung Gizi Makanan dari Foto (Google Gemini Vision API + Database TKPI)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node scripts/self-test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

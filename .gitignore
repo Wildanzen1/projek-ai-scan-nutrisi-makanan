@@ -1,0 +1,13 @@
+# Database lokal & API Key pengguna (JANGAN di-upload ke GitHub!)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Environment & dependencies
+.env
+node_modules/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db

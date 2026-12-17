@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriScan AI — Hitung Gizi Makanan dari Foto (Lokal)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2a9 9 0 0 0-9 9c0 4.97 4.03 9 9 9s9-4.03 9-9c0-.46-.04-.92-.1-1.36a5.38 5.38 0 0 1-4.4 2.26 5.4 5.4 0 0 1-5.4-5.4c0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/>
+            <path d="M16 2v4M14 4h4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>NutriScan AI</h1>
+          <p class="brand-sub">Penghitung Gizi Foto Makanan • Database TKPI Lokal</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="mode-switch" aria-label="Status Mesin AI">
+          <div class="mode-pill active" id="geminiStatusPill">
+            <span class="status-dot" id="dotGemini"></span>
+            <span id="headerGeminiLabel">Gemini API</span>
+          </div>
+        </div>
+
+        <button type="button" id="btnOpenSettings" class="btn btn-outline">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Pengaturan AI</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER STATUS ENGINE -->
+  <div id="engineNotice" class="engine-notice hidden"></div>
+
+  <!-- MAIN GRID -->
+  <main class="container main-grid">
+    <!-- KOLOM KIRI: SCANNER & HASIL ANALISIS -->
+    <section class="left-col">
+      <!-- KARTU UPLOAD / KAMERA -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>1. Foto Makanan</h2>
+            <p class="muted">Unggah foto, tempel screenshot (<code>Ctrl+V</code>), atau ambil dari webcam PC</p>
+          </div>
+          <span id="activeEngineBadge" class="badge badge-neutral">Mode: Gemini API</span>
+        </div>
+
+        <!-- AREA DROPZONE -->
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <input type="file" id="fileInput" accept="image/*" class="sr-only" />
+
+          <div id="dropzoneEmpty" class="dropzone-empty">
+            <div class="upload-circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <path d="M21 15l-5-5L5 21"/>
+              </svg>
+            </div>
+            <p class="drop-title">Tarik & lepas foto makanan ke sini</p>
+            <p class="drop-sub">atau klik untuk memilih file JPG/PNG/WebP • bisa juga tekan <strong>Ctrl + V</strong></p>
+            <div class="drop-actions">
+              <button type="button" id="btnPickFile" class="btn btn-secondary">Pilih File Foto</button>
+              <button type="button" id="btnStartCamera" class="btn btn-outline">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                <span>Kamera PC</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MODE KAMERA LIVE -->
+          <div id="cameraContainer" class="camera-box hidden">
+            <video id="cameraVideo" autoplay playsinline></video>
+            <div class="camera-controls">
+              <button type="button" id="btnCapturePhoto" class="btn btn-primary">Ambil Jepretan</button>
+              <button type="button" id="btnStopCamera" class="btn btn-outline">Batal</button>
+            </div>
+          </div>
+
+          <!-- PREVIEW FOTO -->
+          <div id="previewContainer" class="preview-box hidden">
+            <img id="previewImage" alt="Preview foto makanan" />
+            <div class="preview-toolbar">
+              <button type="button" id="btnChangePhoto" class="btn btn-sm btn-secondary">Ganti Foto</button>
+              <button type="button" id="btnClearPhoto" class="btn btn-sm btn-ghost">Hapus</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KONTEKS TAMBAHAN & TOMBOL ANALISIS -->
+        <div class="analyze-controls">
+          <div class="field">
+            <label for="extraContextInput">Catatan tambahan untuk AI (opsional)</label>
+            <input
+              type="text"
+              id="extraContextInput"
+              placeholder="Contoh: nasi merah setengah porsi, ayam bakar tanpa kulit, kuah tidak diminum..."
+            />
+          </div>
+
+          <button type="button" id="btnAnalyze" class="btn btn-primary btn-lg btn-block" disabled>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3v3m0 12v3M3 12h3m12 0h3m-2.6-6.4-2.1 2.1M8.7 15.3l-2.1 2.1m0-10.8 2.1 2.1m6.6 6.6 2.1 2.1"/>
+            </svg>
+            <span id="btnAnalyzeLabel">Analisis Gizi Foto Ini</span>
+          </button>
+        </div>
+
+        <!-- LOADING INDICATOR -->
+        <div id="loadingBox" class="loading-box hidden">
+          <div class="spinner"></div>
+          <div>
+            <p id="loadingTitle" class="loading-title">Menganalisis komponen makanan di piring...</p>
+            <p id="loadingSub" class="muted">Mengidentifikasi lauk, estimasi gram, dan mencocokkan database TKPI (<span id="loadingTimer">0</span> dtk)</p>
+          </div>
+        </div>
+
+        <!-- ERROR ALERT -->
+        <div id="errorBox" class="alert alert-error hidden"></div>
+
+        <!-- DEMO SIMULASI CEPAT -->
+        <div class="demo-bar">
+          <span class="demo-label">Coba simulasi contoh hidangan:</span>
+          <div class="demo-chips">
+            <button type="button" class="chip" data-demo="nasi-ayam">Nasi Ayam Goreng & Tempe</button>
+            <button type="button" class="chip" data-demo="nasi-padang">Nasi Padang Rendang</button>
+            <button type="button" class="chip" data-demo="soto-ayam">Soto Ayam & Telur</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KARTU HASIL ANALISIS & KOREKSI PORSI -->
+      <div id="resultCard" class="card hidden">
+        <div class="card-header">
+          <div class="title-edit-wrap">
+            <label for="mealTitleInput" class="eyebrow">HASIL DETEKSI HIDANGAN</label>
+            <input type="text" id="mealTitleInput" class="meal-title-input" value="Makanan" />
+          </div>
+          <span id="resultSourceBadge" class="badge badge-success">TKPI + Vision AI</span>
+        </div>
+
+        <!-- RINGKASAN MAKRO & DONUT CHART -->
+        <div class="macro-hero">
+          <div class="donut-wrap">
+            <svg viewBox="0 0 120 120" class="donut-svg" aria-label="Grafik proporsi makro gizi">
+              <circle cx="60" cy="60" r="46" class="donut-bg" />
+              <circle cx="60" cy="60" r="46" id="donutCarbs" class="donut-seg seg-carbs" />
+              <circle cx="60" cy="60" r="46" id="donutProtein" class="donut-seg seg-protein" />
+              <circle cx="60" cy="60" r="46" id="donutFat" class="donut-seg seg-fat" />
+            </svg>
+            <div class="donut-center">
+              <span id="totalCaloriesText" class="kcal-big">0</span>
+              <span class="kcal-unit">kkal</span>
+            </div>
+          </div>
+
+          <div class="macro-cards">
+            <div class="macro-stat stat-protein">
+              <span class="macro-name">Protein</span>
+              <strong id="totalProteinText">0 g</strong>
+              <small id="pctProteinText">0% kalori</small>
+            </div>
+            <div class="macro-stat stat-carbs">
+              <span class="macro-name">Karbohidrat</span>
+              <strong id="totalCarbsText">0 g</strong>
+              <small id="pctCarbsText">0% kalori</small>
+            </div>
+            <div class="macro-stat stat-fat">
+              <span class="macro-name">Lemak</span>
+              <strong id="totalFatText">0 g</strong>
+              <small id="pctFatText">0% kalori</small>
+            </div>
+            <div class="macro-stat stat-fiber">
+              <span class="macro-name">Serat Pangan</span>
+              <strong id="totalFiberText">0 g</strong>
+              <small id="totalWeightText">Total 0 g</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- CATATAN AI -->
+        <p id="aiNotesBox" class="ai-notes"></p>
+
+        <!-- MODIFIER MINYAK / SANTAN -->
+        <div class="oil-modifier">
+          <div>
+            <strong>Penyesuaian Minyak Goreng / Kuah Santan</strong>
+            <p class="muted-sm">Koreksi lemak tak terlihat dari proses menggoreng atau kuah kental</p>
+          </div>
+          <div class="seg-group" role="group">
+            <button type="button" class="seg-btn" data-oil="low">Sedikit (-10%)</button>
+            <button type="button" class="seg-btn active" data-oil="normal">Standar</button>
+            <button type="button" class="seg-btn" data-oil="high">Berminyak (+18%)</button>
+          </div>
+        </div>
+
+        <!-- DAFTAR ITEM MAKANAN INTERAKTIF -->
+        <div class="items-header">
+          <h3>Rincian Komponen & Koreksi Porsi (<span id="itemCountText">0</span> item)</h3>
+          <button type="button" id="btnOpenAddFood" class="btn btn-sm btn-outline">+ Tambah Item Manual</button>
+        </div>
+
+        <div id="itemsList" class="items-list"></div>
+
+        <!-- SIMPAN KE RIWAYAT HARIAN -->
+        <div class="save-bar">
+          <div class="save-fields">
+            <div class="field-inline">
+              <label for="mealTypeSelect">Waktu Makan</label>
+              <select id="mealTypeSelect">
+                <option value="Sarapan">Sarapan</option>
+                <option value="Makan Siang" selected>Makan Siang</option>
+                <option value="Makan Malam">Makan Malam</option>
+                <option value="Camilan">Camilan</option>
+              </select>
+            </div>
+            <div class="field-inline">
+              <label for="mealDateInput">Tanggal</label>
+              <input type="date" id="mealDateInput" />
+            </div>
+          </div>
+
+          <button type="button" id="btnSaveMeal" class="btn btn-primary">
+            Simpan ke Catatan Harian
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KOLOM KANAN: JURNAL & TARGET KALORI HARIAN -->
+    <aside class="right-col">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Catatan Gizi Harian</h2>
+            <p class="muted">Tersimpan lokal di PC Anda (SQLite)</p>
+          </div>
+          <input type="date" id="diaryDatePicker" class="date-compact" />
+        </div>
+
+        <!-- PROGRESS TARGET HARIAN -->
+        <div class="daily-summary">
+          <div class="cal-progress-head">
+            <div>
+              <span class="muted-sm">Konsumsi Hari Ini</span>
+              <div class="cal-numbers">
+                <strong id="diaryCalNow">0</strong>
+                <span class="muted">/ <span id="diaryCalTarget">2000</span> kkal</span>
+              </div>
+            </div>
+            <span id="diaryCalRemain" class="badge badge-neutral">Sisa 2000 kkal</span>
+          </div>
+
+          <div class="progress-track progress-lg">
+            <div id="barCalories" class="progress-fill fill-cal" style="width: 0%"></div>
+          </div>
+
+          <div class="mini-targets">
+            <div class="mini-target">
+              <div class="mini-label">
+                <span>Protein</span>
+                <span><strong id="diaryProtNow">0</strong>/<span id="diaryProtTarget">110</span>g</span>
+              </div>
+              <div class="progress-track">
+                <div id="barProtein" class="progress-fill fill-protein" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="mini-target">
+              <div class="mini-label">
+                <span>Karbo</span>
+                <span><strong id="diaryCarbsNow">0</strong>/<span id="diaryCarbsTarget">250</span>g</span>
+              </div>
+              <div class="progress-track">
+                <div id="barCarbs" class="progress-fill fill-carbs" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="mini-target">
+              <div class="mini-label">
+                <span>Lemak</span>
+                <span><strong id="diaryFatNow">0</strong>/<span id="diaryFatTarget">65</span>g</span>
+              </div>
+              <div class="progress-track">
+                <div id="barFat" class="progress-fill fill-fat" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIWAYAT 7 HARI TERAKHIR -->
+        <div id="recentDaysWrap" class="recent-days hidden">
+          <span class="eyebrow">7 CATATAN HARI TERAKHIR</span>
+          <div id="recentDaysChart" class="days-bars"></div>
+        </div>
+
+        <!-- DAFTAR MAKANAN HARI INI -->
+        <div class="diary-list-wrap">
+          <h3 class="section-sub">Daftar Makan (<span id="diaryMealCount">0</span>)</h3>
+          <div id="diaryList" class="diary-list"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL PENGATURAN AI & TARGET -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Pengaturan Mesin AI & Target Gizi</h2>
+        <button type="button" id="btnCloseSettings" class="btn-icon" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- KONFIGURASI GEMINI -->
+        <div class="settings-panel">
+          <h3>Konfigurasi Google Gemini API</h3>
+          <div class="field">
+            <label for="inputGeminiKey">Gemini API Key <span id="savedKeyBadge" class="badge badge-success hidden">Tersimpan</span></label>
+            <div class="input-row">
+              <input
+                type="password"
+                id="inputGeminiKey"
+                placeholder="Tempel API Key dari aistudio.google.com (AIzaSy...)"
+                autocomplete="off"
+              />
+              <button type="button" id="btnFetchGeminiModels" class="btn btn-secondary">Cek & Muat Model</button>
+            </div>
+            <small class="hint">API Key disimpan lokal di SQLite PC Anda saja. Dapatkan gratis di <code>aistudio.google.com/apikey</code></small>
+          </div>
+
+          <div class="field">
+            <label for="inputGeminiModel">Model Gemini Vision</label>
+            <input type="text" id="inputGeminiModel" list="geminiModelsList" value="gemini-3.5-flash-lite" />
+            <datalist id="geminiModelsList">
+              <option value="gemini-3.5-flash-lite"></option>
+              <option value="gemini-3.5-flash"></option>
+              <option value="gemini-3.5-pro"></option>
+            </datalist>
+          </div>
+          <div id="geminiTestStatus" class="status-msg hidden"></div>
+        </div>
+
+        <!-- TARGET GIZI HARIAN -->
+        <div class="settings-panel">
+          <h3>Target Kebutuhan Gizi Harian</h3>
+          <div class="grid-4">
+            <div class="field">
+              <label for="inputTargetCal">Kalori (kkal)</label>
+              <input type="number" id="inputTargetCal" min="800" max="6000" value="2000" />
+            </div>
+            <div class="field">
+              <label for="inputTargetProt">Protein (g)</label>
+              <input type="number" id="inputTargetProt" min="20" max="400" value="110" />
+            </div>
+            <div class="field">
+              <label for="inputTargetCarbs">Karbo (g)</label>
+              <input type="number" id="inputTargetCarbs" min="20" max="800" value="250" />
+            </div>
+            <div class="field">
+              <label for="inputTargetFat">Lemak (g)</label>
+              <input type="number" id="inputTargetFat" min="15" max="300" value="65" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="btnCancelSettings" class="btn btn-ghost">Batal</button>
+        <button type="button" id="btnSaveSettings" class="btn btn-primary">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PILIH / TAMBAH MAKANAN DARI TKPI -->
+  <div id="foodPickerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="foodPickerTitle">Cari Makanan di Database TKPI</h2>
+        <button type="button" id="btnCloseFoodPicker" class="btn-icon" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <input
+            type="text"
+            id="foodSearchInput"
+            placeholder="Ketik nama makanan (contoh: nasi uduk, ayam bakar, tempe, kopi susu)..."
+          />
+        </div>
+        <div id="foodCatalogList" class="catalog-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
